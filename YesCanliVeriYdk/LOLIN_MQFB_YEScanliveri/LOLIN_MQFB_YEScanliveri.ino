@@ -319,7 +319,9 @@ String macadrparse[10];
 
 
 
-
+int donguyaz;
+unsigned long donguMillis=millis();
+unsigned long dongusayac=0;
 
 
 int getGPIOPin(String pinStr) {
@@ -1494,7 +1496,7 @@ void loop() {
 
   //Serial.println(httpserver.status());
 
-
+dongusayac += 1;
 
   otaloop();
 

@@ -231,7 +231,7 @@ void updateoutput() {
 
 
       if (ePinState[x] != PinState[x]) {
-        Serial.println("Farklı olan e: " + pinname[x] + " " + ePinState[x] + " >> " + PinState[x]);
+        //Serial.println("Farklı olan e: " + pinname[x] + " " + ePinState[x] + " >> " + PinState[x]);
 
         if (pinmode[x] == "OUT") {
           psco = true;

@@ -140,7 +140,7 @@ void htpcl(WiFiClient xilent) {
 
 
 
-        if(header.indexOf("%0A")>-1 || header.indexOf("%3B")>-1) header = Karakterduzeltfunc(header);
+        if(header.indexOf("%0A")>-1 || header.indexOf("%3B")>-1 || header.indexOf("%3A%2F")>-1) header = Karakterduzeltfunc(header);
         
           if (header != headerold) {
             headerold = header;
@@ -1769,7 +1769,18 @@ creator += "KT";
               xilent.print("\"sys_progmsg\":\"" + progmsg + "\",");
               xilent.print("\"sys_errorlog\":\"" + errorlog + "\",");
               xilent.print("\"sys_rxtx\":\"" + RXTXerrorlog + "\",");
+
+              float zmfr=(millis()-donguMillis)/1000;
+              int olddonguyaz = donguyaz;
+              donguyaz = int((dongusayac/zmfr));
+              if(donguyaz>2000000000)donguyaz=olddonguyaz;
+              donguMillis = millis()-1;
+              dongusayac = 0;
+
+              xilent.print("\"lbl_dongu\":\"" + String(donguyaz) + "\",");
+
               xilent.print("\"sys_heap\":\"" + String(ESP.getFreeHeap()) + "\",");
+
               FSInfo info; LittleFS.info(info);
               xilent.print("\"fs_used\":\"" + String(info.usedBytes / 1024) + "\",");
               xilent.print("\"fs_free\":\"" + String((info.totalBytes - info.usedBytes) / 1024) + "\",");
@@ -1889,8 +1900,8 @@ creator += "KT";
               // 🚀 SİHİRLİ SATIR: Gelen header'ı ceket değiştirir gibi havada değiştiriyoruz!
               // Kod aşağıya doğru akmaya devam edecek ve aşağıdaki 'if(header.indexOf("/pnayar")>-1)'
               // şartına tam uyum sağlayarak sayfayı anında yeni modla tazeleyecektir.
-              if (Menu == 1) header = "GET /" + usertoken + "/pnayar HTTP/1.1";
-              if (Menu == 0) header = "GET /" + usertoken + "/ HTTP/1.1";
+              if (Menu == 1) {header = "GET /" + usertoken + "/pnayar HTTP/1.1";}
+              if (Menu == 0) {header = "GET /" + usertoken + "/Menu0 HTTP/1.1";}
             }
 
 
@@ -1930,6 +1941,10 @@ creator += "AŞ";
 
             xilent.print(F("<br>AUT:\r\n"));
             xilent.println(String(aut));
+            xilent.print(F("<br>\r\n"));
+
+            xilent.printf_P(PSTR("<br> Saniyedeki döngü sayısı: <span id='lbl_dongu'>%s</span> .<br><br>\n"), String(donguyaz).c_str());
+
             xilent.print(F("<br>\r\n"));
             if (lip[0] == 0) {
               xilent.print(F(" Not connected.\r\n"));
@@ -2389,6 +2404,7 @@ xilent.print(F("function verileriGuncelle() {\r\n"
                "        }\r\n"
                "      });\r\n"
                "      let hpLbl = document.getElementById('lbl_heap'); if(hpLbl) hpLbl.innerHTML = data.sys_heap;\r\n"
+               "      let hpLDs = document.getElementById('lbl_dongu'); if(hpLDs) hpLDs.innerHTML = data.lbl_dongu;\r\n"
                "      let fsU = document.getElementById('lbl_fs_used'); if(fsU) fsU.innerHTML = data.fs_used;\r\n"
                "      let fsF = document.getElementById('lbl_fs_free'); if(fsF) fsF.innerHTML = data.fs_free;\r\n"
                "      let fsT = document.getElementById('lbl_fs_total'); if(fsT) fsT.innerHTML = data.fs_total;\r\n"
