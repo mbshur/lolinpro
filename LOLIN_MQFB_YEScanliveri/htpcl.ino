@@ -128,19 +128,24 @@ void htpcl(WiFiClient xilent) {
         String Hosttmp = header.substring(header.indexOf("Host:") + 5, header.length());
         Host = Hosttmp.substring(0, Hosttmp.indexOf("\n"));
 
-        if (header.indexOf(" /favicon.ico") > -1) {
-          header = sonheader;
-        }
+  if (header.indexOf(F("GET /favicon.ico")) > -1) {
+    xilent.print(F("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"));
+    xilent.stop();
+    return;
+  }
+
 
         if (header.indexOf(" HTTP/1.1") > -1) {
           header = header.substring(0, header.indexOf(" HTTP/1.1") + 9);
 
+
+
+        if(header.indexOf("%0A")>-1 || header.indexOf("%3B")>-1 || header.indexOf("%3A%2F")>-1) header = Karakterduzeltfunc(header);
+        
           if (header != headerold) {
-            if (header.indexOf("favicon.ico") < 0) headerold = header;
+            headerold = header;
           }
 
-        if(header.indexOf("%0A")>-1 || header.indexOf("%3B")>-1) header = Karakterduzeltfunc(header);
-        
           reConnectsayac = millis();
 
 
@@ -317,10 +322,11 @@ void htpcl(WiFiClient xilent) {
                                      "</form>\r\n"),
                                 pinayarerrorlog.c_str());
 
-                xilent.print(F("</div>\r\n</body>\r\n</html>\r\n"));  // div kutusu ve HTML güvenle kapatıldı
-                xilent.println();
-                xilent.abort();
-                pinayarerrorlog = "";
+                xilent.print(F("</div>\r\n"));  // div kutusu ve HTML güvenle kapatıldı
+  xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+                 pinayarerrorlog = "";
                 return;
               }
               // --------------------------------=================================
@@ -472,7 +478,7 @@ void htpcl(WiFiClient xilent) {
 
           //Serial.println(xilent.remoteIP());
 
-          if (header.indexOf("favicon.ico") < 0) sonheader = header;
+        if (header.indexOf("favicon.ico") < 0) sonheader = header;
 
           if (header.indexOf("/tokn:") > -1) {
             aut = 0;
@@ -540,14 +546,7 @@ void htpcl(WiFiClient xilent) {
           // KOMUT 1: /autok GELDİĞİNDE (aut=2 durumunu sabitle ve kaydet)
           // =================================================================
           if (header.indexOf("/autok") > -1) {
-            dosya.close();
-            LittleFS.remove("/autdurum.txt");
-            dosya = LittleFS.open("/autdurum.txt", "w+");
-            if (dosya) {
-              dosya.print("2");
-              dosya.flush();
-              dosya.close();
-            }
+            dosyaYazAutDurum();
 
             aut = 2;  // Çalışma anında anlık olarak yetkiyi yükselt
 
@@ -555,11 +554,12 @@ void htpcl(WiFiClient xilent) {
             xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n"));
             xilent.print(F("<head><meta charset='UTF-8'></head>\r\n"));
             xilent.print(F("<html><body><h3>Kalıcı giriş aktif edildi (aut=2). Yönlendiriliyorsunuz...</h3>"
-                           "<script>setTimeout(function(){ window.location.href='/'; }, 1500);</script></body></html>"));
-            xilent.println();
-            xilent.abort();
-            return;
-          }
+                           "<script>setTimeout(function(){ window.location.href='/'; }, 1500);</script>"));
+  xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+  return;
+            }
 
           // =================================================================
           // KOMUT 2: /autno GELDİĞİNDE (durumu sıfırla veya dosyayı sil)
@@ -577,11 +577,13 @@ void htpcl(WiFiClient xilent) {
             xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n"));
             xilent.print(F("<head><meta charset='UTF-8'></head>\r\n"));
             xilent.print(F("<html><body><h3>Kalıcı giriş kapatıldı (aut=0). Giriş ekranına yönlendiriliyorsunuz...</h3>"
-                           "<script>setTimeout(function(){ window.location.href='/'; }, 1500);</script></body></html>"));
-            xilent.println();
-            xilent.abort();
-            return;
-          }
+                           "<script>setTimeout(function(){ window.location.href='/'; }, 1500);</script>"));
+
+  xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+  return;
+            }
 
 
 
@@ -591,42 +593,65 @@ void htpcl(WiFiClient xilent) {
 
 
 
-          if (aut < 1) {
+                              if (aut < 1) {
             if (header.indexOf("/") > -1) {
               capt = String(random(1000, 9999));
 
-              // IP adreslerini String nesnelerine dönüştürüp RAM harcamak yerine
-              // doğrudan WiFi kütüphanesinden alıp printf içinde basacağız.
+              IPAddress lip = WiFi.localIP();
               IPAddress gip = WiFi.gatewayIP();
-              IPAddress dns = WiFi.dnsIP();
               IPAddress ip = WiFi.softAPIP();
 
-              // HTML Başlangıcı ve CSS/Meta etiketleri tamamen Flash bellekte
-              xilent.print(F("<!DOCTYPE HTML>\r\n<html>\r\n<head><meta name='viewport' xo='width=device-width, initial-scale=1'>\r\n<META charset='UTF-8'>\r\n</head>\r\n<body><br>\r\n"));
+              // Modern Karanlık Tema CSS ve HTML Başlangıcı (Tamamen Flash Bellekte)
+              xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=UTF-8\r\nConnection: close\r\n\r\n"
+                             "<!DOCTYPE HTML><html><head>"
+                             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+                             "<meta charset='UTF-8'><link rel='icon' href='data:,'>"
+                             "<style>"
+                             "* { box-sizing: border-box; }"
+                             "body { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; background: #1e272e; color: #f5f6fa; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; }"
+                             ".login-box { background: #2f3640; padding: 28px 24px; border-radius: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); width: 100%; max-width: 330px; text-align: center; border-top: 4px solid #0fbcf9; }"
+                             ".login-box h3 { margin: 0 0 8px 0; color: #0fbcf9; font-size: 20px; letter-spacing: 0.5px; }"
+                             ".err { color: #ff5e57; font-size: 13px; font-weight: bold; min-height: 18px; margin-bottom: 8px; }"
+                             ".capt-box { background: #ffdd59; color: #1e272e; font-size: 24px; font-weight: 800; padding: 10px; border-radius: 8px; letter-spacing: 6px; margin: 12px 0; user-select: none; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); }"
+                             "input { width: 100%; padding: 11px 12px; margin: 7px 0; border-radius: 8px; border: 1px solid #485460; background: #1e272e; color: white; font-size: 14px; outline: none; }"
+                             "input:focus { border-color: #0fbcf9; }"
+                             ".btn-grp { display: flex; gap: 8px; margin-top: 12px; }"
+                             ".btn-in { flex: 2; background: #0fbcf9; color: #1e272e; font-weight: bold; border: none; padding: 11px; border-radius: 8px; cursor: pointer; font-size: 14px; }"
+                             ".btn-in:hover { background: #00a8ff; }"
+                             ".btn-cn { flex: 1; background: #eb3b5a; color: white; font-weight: bold; border: none; padding: 11px; border-radius: 8px; cursor: pointer; font-size: 13px; }"
+                             ".net-info { margin-top: 18px; padding-top: 12px; border-top: 1px solid #485460; font-size: 11px; color: #808e9b; line-height: 1.6; text-align: left; }"
+                             "</style></head><body><div class='login-box'>"));
 
-              // Dinamik Hostname basımı
-              xilent.printf_P(PSTR("<font size='3' color='#FF0000'>%s</font><br>informations<br>\r\n"), esphostname.c_str());
-              // xo2 içeriği (xo2 global veya lokal bir String ise)
+              // Cihaz Adı ve Hata Mesajı (xo2)
+              xilent.printf_P(PSTR("<h3>🔐 %s</h3><div class='err'>%s</div>"), esphostname.c_str(), xo2.c_str());
 
-              xilent.println(xo2);
-              xilent.print(F("<br><br>\r\n"));
+              // Güvenlik Kodu ve Giriş Formu (LOLiN token/auth yapısıyla birebir uyumlu)
+              xilent.printf_P(PSTR("<form autocomplete='off' action='%s/auth:' method='get'>"
+                                   "<div class='capt-box'>%s</div>"
+                                   "<input name='capt' placeholder='Güvenlik Kodunu Girin' maxlength='4' required>"
+                                   "<input name='unme' placeholder='Kullanıcı Adı' maxlength='12' required>"
+                                   "<input name='pwrd' type='password' placeholder='Şifre' maxlength='12' required>"
+                                   "<div class='btn-grp'>"
+                                   "<input class='btn-in' type='submit' value='Giriş Yap'>"
+                                   "</form>"
+                                   "<form action='%s/logcancel' method='POST' style='flex:1; margin:0;'>"
+                                   "<input class='btn-cn' type='submit' value='Vazgeç'>"
+                                   "</form></div>"), usertoken.c_str(), capt.c_str(), usertoken.c_str());
 
-              // IP Bilgilerini basıyoruz. %d.%d.%d.%d formatı sayesinde
-              // RAM'de tek bir String bile oluşturmadan IPAddress nesnesini doğrudan ekrana basıyoruz.
-              xilent.printf_P(PSTR("Local IP : %d.%d.%d.%d<br>\r\n"), lip[0], lip[1], lip[2], lip[3]);  // Not: Kodunda lipStr tanımı vardı ama lip nesnesi yukarıda eksikti. Eğer lip yukarıda tanımlıysa bu satır çalışır.
-              xilent.printf_P(PSTR("Local Gateway : %d.%d.%d.%d<br>\r\n"), gip[0], gip[1], gip[2], gip[3]);
-              xilent.printf_P(PSTR("Access IP : %d.%d.%d.%d</td>\r\n"), ip[0], ip[1], ip[2], ip[3]);
+              // Alt Ağ Bilgileri (Sıfır String RAM yükü ile)
+              xilent.printf_P(PSTR("<div class='net-info'>"
+                                   "<b>Local IP:</b> %d.%d.%d.%d<br>"
+                                   "<b>Gateway:</b> %d.%d.%d.%d<br>"
+                                   "<b>Access IP:</b> %d.%d.%d.%d"
+                                   "</div></div>"),
+                              lip[0], lip[1], lip[2], lip[3],
+                              gip[0], gip[1], gip[2], gip[3],
+                              ip[0], ip[1], ip[2], ip[3]);
 
-              // O devasa Form yapısını tek satırda Flash belleğe gömüyoruz.
-              // capt değişkenini (%s) dinamik olarak formun içine yerleştiriyoruz.
-              xilent.printf_P(PSTR("<form autocomplete='off' action='%s/auth:' method='get'><br><label>%s<br><label>kodu gir: </label><input name='capt' style='width:70px;' maxlength='4'><br><label>Username: </label><input name='unme' style='width:70px;' maxlength='6'><label><br>password: </label><input name='pwrd' type='password' style='width:70px;' maxlength='4'><input type='submit' style='width:60px;background-color:lightgreen;'></form>\r\n"), usertoken.c_str(), capt.c_str());
-
-              // Vazgeç butonu ve HTML kapanışı
-              xilent.printf_P(PSTR("<br><br> <div align='left'><form action='%s/logcancel' method='POST'><input type='submit' value='vazgeç' style='width:60px;background-color:pink;'></form></div><br><br><br></body>\r\n"), usertoken.c_str());
-
-              xilent.println();
-              xilent.abort();
-              return;
+  xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+  return;
             }
           }
 
@@ -789,10 +814,10 @@ if ((ehabp > 0 && habp == 0) || (ehabp == 0 && habp > 0)) {
   
   xilent.println("</head><body> Protokol Değişti, Resetleniyor... Sayfayı yeniden ");
   xilent.printf_P(PSTR("<a href='%s/'><button>yüklemek</button></a> için 10 saniye bekleyin!\r\n"), usertoken.c_str());
-  xilent.println("</body></html>");
-  
-  delay(1000);
-  xilent.abort();
+  xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+
   delay(10);
   if (ehabp != 10000) dosyayazhabp();
   delay(1000);
@@ -1136,8 +1161,11 @@ if (uzunMetrajVar) {
                   dosyayazssidpass();
 
                   // Kullanıcıya bilgi verip bağlantıyı kibarca sonlandırıyoruz ve reset atıyoruz
-                  xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Ayarlar kaydedildi. Cihaz yeniden baslatiliyor...</body></html>\r\n"));
-                  xilent.println();
+                  xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Ayarlar kaydedildi. Cihaz yeniden baslatiliyor..."));
+                    xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+  
                   delay(500);  // Verinin tarayıcıya ulaşması için çok kısa bir süre tanıyoruz
                   ESP.reset();
                 }
@@ -1245,9 +1273,11 @@ if (uzunMetrajVar) {
 
               // Eğer iki ayardan biri değiştiyse kullanıcıya bilgi verip cihazı resetliyoruz
               if (tetiklendi) {
-                xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Ayarlar kaydedildi. Cihaz yeniden baslatiliyor...</body></html>\r\n"));
-                xilent.println();
-                delay(500);  // Verinin tarayıcıya ulaşması için zaman tanıyoruz
+                xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Ayarlar kaydedildi. Cihaz yeniden baslatiliyor..."));
+                  xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+                  delay(500);  // Verinin tarayıcıya ulaşması için zaman tanıyoruz
                 ESP.reset();
                 return;
               }
@@ -1256,18 +1286,19 @@ if (uzunMetrajVar) {
               // Dinamik olan YOL ve MQTTip değişkenlerini %s ve .c_str() ile güvenli tırnaklar ('%s') içine gömüyoruz.
               xilent.printf_P(PSTR("<br>Dikkat!!! MQTT server ip ya da Yol kaydedilir veya değiştirilirse Cihaz yeniden başlatılacak.<br><br>\r\n"
                                    "MQTT yolu ile firebase yolu aynıdır.<br>\r\n"
-                                   "<form method='get' action='%smqttipayar'>\r\n"
+                                   "<form method='get' action='%s/mqttipayar'>\r\n"
                                    "<label>Abone olunacak MQTT yolu: </label>\r\n"
                                    "<input name='yol' style='width:100px;' maxlength='32' value='%s'>\r\n"
                                    "<input type='submit'>\r\n"
                                    "</form><br><br>\r\n"
-                                   "<form method='get' action='%smqttipayar'>\r\n"
+                                   "<form method='get' action='%s/mqttipayar'>\r\n"
                                    "<label>Bağlanılacak MQTT server ip: </label>\r\n"
                                    "<input name='is' style='width:100px;' maxlength='32' value='%s'>\r\n"
                                    "<input type='submit'>\r\n"
                                    "</form><br><br><br><br>\r\n"),
                               usertoken.c_str(),
                               YOL.c_str(),
+                              usertoken.c_str(),
                               MQTTip.c_str());
             }
 
@@ -1310,8 +1341,11 @@ if (header.indexOf(F("/firebaseset")) > -1) {
   if (header.indexOf(F("fireb=Off")) > -1) {
     fben = false;
     dosyayazfben();
-    xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Firebase Kapatildi. Yeniden baslatiliyor...</body></html>\r\n"));
-    xilent.println();
+    xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Firebase Kapatildi. Yeniden baslatiliyor..."));
+      xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+
     delay(500);
     ESP.reset();
     return;
@@ -1319,8 +1353,12 @@ if (header.indexOf(F("/firebaseset")) > -1) {
   if (header.indexOf(F("fireb=On")) > -1) {
     fben = true;
     dosyayazfben();
-    xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Firebase Acildi. Yeniden baslatiliyor...</body></html>\r\n"));
-    xilent.println();
+    xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Firebase Acildi. Yeniden baslatiliyor..."));
+    
+      xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+  
     delay(500);
     ESP.reset();
     return;
@@ -1427,8 +1465,11 @@ if (header.indexOf(F("/firebaseset")) > -1) {
 
                 // dosyayazhabp(); // Eğer kaydetme fonksiyonun varsa burayı aktif edebilirsin
 
-                xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Protokol degistirildi. Cihaz yeniden baslatiliyor...</body></html>\r\n"));
-                xilent.println();
+                xilent.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<!DOCTYPE HTML><html><body>Protokol degistirildi. Cihaz yeniden baslatiliyor..."));
+                  xilent.print(F("</body></html>\r\n\r\n"));
+  xilent.flush();
+  xilent.stop();
+  
                 delay(500);  // Tarayıcıya paketin ulaşması için bekle
                 ESP.reset();
                 return;
@@ -1594,7 +1635,7 @@ bool analogKomut  = (header.indexOf(F("GET /A")) > -1);
 
 if (dijitalKomut || analogKomut) {
   htpcldepindegisti = true;
-  creator += "K";
+
 
   // 2. ADIM: Pin ismini tarayıcı URL'sinden tek bir merkezden ayıklıyoruz (Mükerrer kodlar silindi)
   if (header.indexOf(F("?pwm=")) > -1 || header.indexOf(F("?ser=")) > -1) {
@@ -1669,7 +1710,6 @@ if (dijitalKomut || analogKomut) {
     }
   }
 
-  creator += "TA";
   Serial.print(pinismi + " PROSES EDILDI -> DURUM: " + PinState[pinismiint] + "\n");
   
   // 🎯 GECİKMEYİ VE FLICKER'I YOK EDEN EN ÖNEMLİ HAMLE:
@@ -1696,16 +1736,17 @@ if (header.indexOf(F(" /rr10")) > -1) sayfayenile = 10;
 if (header.indexOf(F(" /rr0")) > -1) sayfayenile = 0;
 */
 
-creator += "Ş";
 
 
-              creator += "A";
+
             }
+
+creator += "KT";
 
             if (pinayar.length() > 0) updateinput();
             if (pinayar.length() > 0 && programdata.length() > 0 && psci == true) programrun();
             if (pinayar.length() > 0) updateoutput();
-            creator += "Ş";
+
 
 
             // ==========================================
@@ -1728,7 +1769,18 @@ creator += "Ş";
               xilent.print("\"sys_progmsg\":\"" + progmsg + "\",");
               xilent.print("\"sys_errorlog\":\"" + errorlog + "\",");
               xilent.print("\"sys_rxtx\":\"" + RXTXerrorlog + "\",");
+
+              float zmfr=(millis()-donguMillis)/1000;
+              int olddonguyaz = donguyaz;
+              donguyaz = int((dongusayac/zmfr));
+              if(donguyaz>2000000000)donguyaz=olddonguyaz;
+              donguMillis = millis()-1;
+              dongusayac = 0;
+
+              xilent.print("\"lbl_dongu\":\"" + String(donguyaz) + "\",");
+
               xilent.print("\"sys_heap\":\"" + String(ESP.getFreeHeap()) + "\",");
+
               FSInfo info; LittleFS.info(info);
               xilent.print("\"fs_used\":\"" + String(info.usedBytes / 1024) + "\",");
               xilent.print("\"fs_free\":\"" + String((info.totalBytes - info.usedBytes) / 1024) + "\",");
@@ -1848,8 +1900,8 @@ creator += "Ş";
               // 🚀 SİHİRLİ SATIR: Gelen header'ı ceket değiştirir gibi havada değiştiriyoruz!
               // Kod aşağıya doğru akmaya devam edecek ve aşağıdaki 'if(header.indexOf("/pnayar")>-1)'
               // şartına tam uyum sağlayarak sayfayı anında yeni modla tazeleyecektir.
-              if (Menu == 1) header = "GET /" + usertoken + "/pnayar HTTP/1.1";
-              if (Menu == 0) header = "GET /" + usertoken + "/ HTTP/1.1";
+              if (Menu == 1) {header = "GET /" + usertoken + "/pnayar HTTP/1.1";}
+              if (Menu == 0) {header = "GET /" + usertoken + "/Menu0 HTTP/1.1";}
             }
 
 
@@ -1884,11 +1936,15 @@ creator += "Ş";
 
 
 
-
+creator += "AŞ";
 
 
             xilent.print(F("<br>AUT:\r\n"));
             xilent.println(String(aut));
+            xilent.print(F("<br>\r\n"));
+
+            xilent.printf_P(PSTR("<br> Saniyedeki döngü sayısı: <span id='lbl_dongu'>%s</span> .<br><br>\n"), String(donguyaz).c_str());
+
             xilent.print(F("<br>\r\n"));
             if (lip[0] == 0) {
               xilent.print(F(" Not connected.\r\n"));
@@ -2266,15 +2322,6 @@ window.history.replaceState({}, document.title, clean_uri);
             xilent.println("}, true);");
             xilent.println("</script>");
 
-            xilent.println("</body></html>");
-
-
-
-
-
-
-
-
 
              // --- 5. ASENKRON CANLI GÜNCELLEME (PARÇA 1 - GÜVENLİ TETİKLEYİCİ MOTORU) ---
             xilent.print(ocz);
@@ -2357,6 +2404,7 @@ xilent.print(F("function verileriGuncelle() {\r\n"
                "        }\r\n"
                "      });\r\n"
                "      let hpLbl = document.getElementById('lbl_heap'); if(hpLbl) hpLbl.innerHTML = data.sys_heap;\r\n"
+               "      let hpLDs = document.getElementById('lbl_dongu'); if(hpLDs) hpLDs.innerHTML = data.lbl_dongu;\r\n"
                "      let fsU = document.getElementById('lbl_fs_used'); if(fsU) fsU.innerHTML = data.fs_used;\r\n"
                "      let fsF = document.getElementById('lbl_fs_free'); if(fsF) fsF.innerHTML = data.fs_free;\r\n"
                "      let fsT = document.getElementById('lbl_fs_total'); if(fsT) fsT.innerHTML = data.fs_total;\r\n"
@@ -2389,6 +2437,8 @@ xilent.print(F("setInterval(verileriGuncelle, 2000);\r\n"
                "</script>\r\n"));
 
             xilent.print(F("</body></html>\r\n\r\n"));
+            xilent.flush();
+            xilent.stop();
 
             if (header.indexOf("/resetle") > -1) ESP.reset();
           }

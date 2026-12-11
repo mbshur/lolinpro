@@ -135,7 +135,7 @@ void updateinput() {  //degisenler="";
           } else {
             int epinstate = ePinState[x].toInt();
             int pinstate = PinState[x].toInt();
-            if (abs(epinstate - pinstate) > 2) {
+            if (abs(epinstate - pinstate) > 1) {
               psci = true;
               ePinState[x] = PinState[x];
             }
@@ -231,7 +231,7 @@ void updateoutput() {
 
 
       if (ePinState[x] != PinState[x]) {
-        Serial.println("Farklı olan e: " + pinname[x] + " " + ePinState[x] + " >> " + PinState[x]);
+        //Serial.println("Farklı olan e: " + pinname[x] + " " + ePinState[x] + " >> " + PinState[x]);
 
         if (pinmode[x] == "OUT") {
           psco = true;

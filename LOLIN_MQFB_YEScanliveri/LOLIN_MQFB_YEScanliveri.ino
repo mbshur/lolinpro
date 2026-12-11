@@ -250,6 +250,7 @@ String fberror = "";
 
 
 bool setupisOk=false;
+bool usetupisOk=false;
 bool waiting=false;
 
 String htServerip;
@@ -318,7 +319,9 @@ String macadrparse[10];
 
 
 
-
+int donguyaz;
+unsigned long donguMillis=millis();
+unsigned long dongusayac=0;
 
 
 int getGPIOPin(String pinStr) {
@@ -752,7 +755,7 @@ void setup2() {
   dosyaokuuprogram();
 
   setupisOk=false;
-
+  usetupisOk=false;
   if (pinayar.length() > 3) {
     dosyaOkuprogram();
     String strtmp = programdata;
@@ -1493,7 +1496,7 @@ void loop() {
 
   //Serial.println(httpserver.status());
 
-
+dongusayac += 1;
 
   otaloop();
 

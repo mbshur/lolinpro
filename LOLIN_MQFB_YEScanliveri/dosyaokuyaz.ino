@@ -715,6 +715,18 @@ void butonpbgcolyaz() {
   butonpbgcoloku();
 }
 
+void dosyaYazAutDurum(){
+              dosya.close();
+            LittleFS.remove("/autdurum.txt");
+            dosya = LittleFS.open("/autdurum.txt", "w+");
+            if (dosya) {
+              dosya.print("2");
+              dosya.flush();
+              dosya.close();
+            }
+}
+
+
 void dosyaOkuAutDurum() {
   // Varsayılan olarak aut = 0 başlasın
   aut = 0;

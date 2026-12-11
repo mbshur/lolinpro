@@ -39,23 +39,9 @@ void programrun() {
       else degdeg[i] = "1";
     }
 
-    /* firebase için
-    if(i<6)
-    {
-      fbc[i] = "";
-      fbcyol[i] = "";
-      fbtd[i] = "";
-      mqc[i] = "";
-    }
-     firebase son
-    */
+
   }
-  /*
-  for (int i = 11; i < 31; i++) {
-    degdeg[i] = "";
-    degis[i] = "";
-  }
-  */
+
 
   if (programdata.length() < 4) return;
 
@@ -76,8 +62,13 @@ void programrun() {
   progmsg = "";
 
   programerrorlog = "";
-  ptm = programdata+" \n";
+  ptm = programdata+"\n//\n";
 
+  // Setup daha önce yapıldıysa doğrudan LOOP: sonrasına atla (DÖNGÜ DIŞINDA!)
+  if (standartprogram==true && setupisOk == true && ptm.indexOf("LOOP:") > -1) {
+    ptm = ptm.substring(ptm.indexOf("LOOP:") + 5);
+    if(ptm.indexOf("\n")==0)ptm = ptm.substring(1);
+  }
 
   for (int q = 1; q < 200; q++) {
     satirsayisip += 1;
@@ -88,24 +79,49 @@ void programrun() {
 
     satirp = ptm.substring(0, ptm.indexOf("\n"));
 
+
+// standartloop için
 // LOOP: a gelindiyse daha önce setup olmuş demektir.
-    if(setupisOk==true)
+      if(standartprogram==true && satirp.indexOf("LOOP:")>-1 && setupisOk==false)
+      {
+        setupisOk=true;
+      }
+
+    if(standartprogram==true && setupisOk==true)
     {
       if(ptm.indexOf("LOOP:")>-1){
       ptm=ptm.substring(ptm.indexOf("LOOP:")+5,ptm.length());
+      if(ptm.indexOf("\n")==0)ptm = ptm.substring(1);
       satirp = ptm.substring(0, ptm.indexOf("\n"));
       }
     }
+// standart program loop bulma tamamlandı
 
-      if(satirp.indexOf("LOOP:")>-1)
+
+
+// ULOOP: a gelindiyse daha önce setup olmuş demektir.
+      if(standartprogram==false && usetupisOk==false && satirp.indexOf("LOOP:")>-1)
       {
-        setupisOk=true;
-        return;
+        usetupisOk=true;
       }
+
+    if(standartprogram==false && usetupisOk==true)
+    {
+      if(ptm.indexOf("LOOP:")>-1){
+      ptm=ptm.substring(ptm.indexOf("LOOP:")+5,ptm.length());
+      if(ptm.indexOf("\n")==0)ptm = ptm.substring(1);
+      satirp = ptm.substring(0, ptm.indexOf("\n"));
+      }
+    }
+// uloop bulma tamamlandı //////
 
     satirislem();
 
-    if (ptm.indexOf("\n") > -1) ptm = ptm.substring(ptm.indexOf("\n") + 1, ptm.length());
+
+    if (ptm.indexOf("\n") > -1) {
+      ptm = ptm.substring(ptm.indexOf("\n") + 1, ptm.length());
+    //Serial.println(">" + ptm);
+    }
     else break;
 
     //Serial.println("satirp "); Serial.println(satirp);
@@ -136,6 +152,8 @@ void programrun() {
 }
 
 void satirislem() {
+
+
   String satiruppercase = satirp;
   satiruppercase.toUpperCase();
   satiruppercase.trim();
@@ -156,6 +174,82 @@ void satirislem() {
   } else return;
   // ????????????????????????????????????????????? sonra ne yaparız bilmem
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 void timertanitimi() {
   for (int ii = 0; ii < 10; ii++) {
@@ -340,6 +434,7 @@ bool paranteziciislem(String parantezi) {
   float solFloat = solstate.toFloat();
   float sagFloat = sag.toFloat();
 
+
   if (op == 1) {  // ==
     ifsonucu = (solFloat == sagFloat);
   } else if (op == 2) {  // >=
@@ -355,11 +450,16 @@ bool paranteziciislem(String parantezi) {
   }
 
   // Test takibi için seri port izleme logu
+  //Serial.print(satirp +" > ");
   //Serial.printf("[uprog-if] Canli Kiyaslama -> Sol (%s): %.2f | Sag: %.2f -> Sonuc: %s\n",
   //              sol.c_str(), solFloat, sagFloat, ifsonucu ? "TRUE" : "FALSE");
 
   return ifsonucu;
 }
+
+
+
+
 
 
 void gotoifbet() {
@@ -451,6 +551,8 @@ void gotoif() {
   satiruppercase.toUpperCase();
 
   String sat = satirp;
+
+
   if (sat.indexOf("(") < 1) { programerrorlog += "if ten sonra ( işareti olmalı. Satır:" + (String)satirsayisip + "\n"; }
   if (sat.indexOf(")") < 1) { programerrorlog += "if te ) kapatılmamış." + (String)satirsayisip + "\n"; }
   if (programerrorlog != "") return;
@@ -538,23 +640,29 @@ void gotoif() {
     ifparantezdisi(satiruppercase, satirsayisip);
     return;
   } else if (standartprogram == true) {
+    susluparantezsayisi=0;
     if (satiruppercase.indexOf("{") > -1) {
       susluparantezsayisi += 1;
       if (satiruppercase.indexOf("}") > -1) susluparantezsayisi -= 1;
     }
 
     if (susluparantezsayisi > 0) {  //süslü parantez arama başlangıcı
-      satirsayisip -= 1;
+      //satirsayisip -= 1;
 
       for (int q = satirsayisip; q < 200; q++) {
         if (ptm.indexOf("\n") > -1) ptm = ptm.substring(ptm.indexOf("\n") + 1, ptm.length());
         satirp = ptm.substring(0, ptm.indexOf("\n"));
         satirsayisip += 1;
+
         if (satirp.indexOf("{") > -1) {
           susluparantezsayisi += 1;
+          ptm = ptm.substring(ptm.indexOf("{") + 1, ptm.length());
         }
+
         if (satirp.indexOf("}") > -1) {
           susluparantezsayisi -= 1;
+          ptm = ptm.substring(ptm.indexOf("}") + 1, ptm.length());
+
         }
 
         if (ptm.length() < 1) {
@@ -563,6 +671,7 @@ void gotoif() {
         }
 
         if (susluparantezsayisi == 0) {
+          //Serial.print("ptm ");Serial.println(ptm);
           break;  // son süslüparantezi }
         }
       }
@@ -584,6 +693,11 @@ void ifparantezdisi(String satiruppercase, int satirsayisip) {
 
   satiruppercase.toUpperCase();
   yapilacaklar = satiruppercase;
+  yapilacaklar.trim();
+
+  if (yapilacaklar.startsWith("IF") && yapilacaklar.indexOf(")") > -1) {
+    yapilacaklar = yapilacaklar.substring(yapilacaklar.indexOf(")") + 1,yapilacaklar.length());
+  }
 
   yapilacaklar.replace("\n", "");
   String susmu=yapilacaklar;
@@ -591,14 +705,17 @@ void ifparantezdisi(String satiruppercase, int satirsayisip) {
   //Serial.print("susmu:");Serial.println(susmu);
   if (susmu=="{")return;
   if (susmu=="}")return;
+
+    //Serial.print("yapilacaklar1 ");Serial.println(yapilacaklar);
   if (yapilacaklar.indexOf("{") > -1) {
     //Serial.print("ptm:");Serial.println(ptm);
-    if (yapilacaklar.indexOf("}") > -1)yapilacaklar = yapilacaklar.substring(ptm.indexOf("{") + 1, yapilacaklar.indexOf("}"));
-    else yapilacaklar = yapilacaklar.substring(ptm.indexOf("{") + 1, yapilacaklar.length());
+    if (yapilacaklar.indexOf("}") > -1)yapilacaklar = yapilacaklar.substring(yapilacaklar.indexOf("{") + 1, yapilacaklar.indexOf("}"));
+    else yapilacaklar = yapilacaklar.substring(yapilacaklar.indexOf("{") + 1, yapilacaklar.length());
     //  Serial.print("yapilacaklar:");
     //  Serial.println(yapilacaklar);
   }
 
+    //Serial.print("yapilacaklar2 ");Serial.println(yapilacaklar);
 
   if (yapilacaklar.indexOf(";") > -1) {
 
@@ -702,6 +819,8 @@ void ifparantezdisi(String satiruppercase, int satirsayisip) {
   }
 }
 
+
+
 void yap(String yapilacakis, int islemno) {
 
   String noktalivirgulekadar = yapilacakis;
@@ -765,6 +884,9 @@ void yap(String yapilacakis, int islemno) {
     yield();
     return;
   }
+
+
+
 
 
 
@@ -854,13 +976,13 @@ yaparsan çarpma ve bölmeyi eklemek de 5 dakika sürer.
           switch (op) {
             case '+':
               sonuc = solsayi + sagsayi;
-              Serial.print("sonuc:");
-              Serial.print(sonuc);
-              Serial.print("= solsayi:");
-              Serial.print(solsayi);
-              Serial.print("+");
-              Serial.print("sagsayi:");
-              Serial.println(sagsayi);
+              //Serial.print("sonuc:");
+              //Serial.print(sonuc);
+              //Serial.print("= solsayi:");
+              //Serial.print(solsayi);
+              //Serial.print("+");
+              //Serial.print("sagsayi:");
+              //Serial.println(sagsayi);
               break;
 
             case '-':
@@ -897,7 +1019,7 @@ yaparsan çarpma ve bölmeyi eklemek de 5 dakika sürer.
         }
 
         progmsg += (String)satirsayisip + " satır>" + yapilacakis + " degisti.<br>";
-        Serial.printf_P(PSTR("[Dinamik Matematik] %s yeni degeri: %s\n"), degis[indis].c_str(), degdeg[indis].c_str());
+        //Serial.printf_P(PSTR("[Dinamik Matematik] %s yeni degeri: %s\n"), degis[indis].c_str(), degdeg[indis].c_str());
         aktifpinno = -10;
         break;
       }
